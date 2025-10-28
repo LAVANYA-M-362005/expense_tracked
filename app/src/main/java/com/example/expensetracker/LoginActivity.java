@@ -12,10 +12,10 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class LoginActivity extends AppCompatActivity {
 
-    EditText etUsername, etPassword;
-    Button btnLogin, btnRegister;
-    DBHelper dbHelper;
-    SharedPreferences sharedPreferences;
+    private EditText etUsername, etPassword;
+    private Button btnLogin, btnRegister;
+    private DBHelper dbHelper;
+    private SharedPreferences sharedPreferences;
     private static final String TAG = "LoginActivity";
 
     @Override
@@ -31,14 +31,15 @@ public class LoginActivity extends AppCompatActivity {
         dbHelper = new DBHelper(this);
         sharedPreferences = getSharedPreferences("session", MODE_PRIVATE);
 
-        // Auto-login if session exists
+        // Auto-login if session already exists
         if (sharedPreferences.getBoolean("loggedIn", false)) {
             startActivity(new Intent(LoginActivity.this, DashboardActivity.class));
             finish();
         }
 
         btnLogin.setOnClickListener(v -> loginUser());
-        btnRegister.setOnClickListener(v -> startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
+        btnRegister.setOnClickListener(v ->
+                startActivity(new Intent(LoginActivity.this, RegisterActivity.class)));
     }
 
     private void loginUser() {
@@ -50,34 +51,59 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Debug log
-        Log.d(TAG, "Attempting login: " + usernameInput);
+        // Run DB operations in a background thread to avoid ANR
+        new Thread(() -> {
+            boolean isValid = false;
+            int userId = -1;
+            String userEmail = null;
 
-        boolean isValid = dbHelper.checkUserCaseInsensitive(usernameInput, passwordInput);
+            try {
+                // Normal DBHelper instance (no try-with-resources)
+                DBHelper db = new DBHelper(LoginActivity.this);
+                isValid = db.checkUserCaseInsensitive(usernameInput, passwordInput);
 
-        if (isValid) {
-            // CRITICAL STEP 1: Get the user ID from the database
-            int userId = dbHelper.getUserIdByUsername(usernameInput);
+                if (isValid) {
+                    userId = db.getUserIdByUsername(usernameInput);
+                    userEmail = db.getUserEmailById(userId);
+                }
 
-            if (userId != -1) {
-                SharedPreferences.Editor editor = sharedPreferences.edit();
-                editor.putBoolean("loggedIn", true);
-                editor.putString("username", usernameInput);
-                // CRITICAL STEP 2: Save the user ID for Room operations
-                editor.putInt("userId", userId);
-                editor.apply();
+                // Close DBHelper manually
+                db.close();
 
-                Log.d(TAG, "Login successful: " + usernameInput + ", User ID: " + userId);
-
-                startActivity(new Intent(LoginActivity.this, DashboardActivity.class));
-                finish();
-            } else {
-                Log.e(TAG, "Login failed: User ID not found for existing user: " + usernameInput);
-                Toast.makeText(this, "Login failed: User ID not found.", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Log.e(TAG, "Database error during login", e);
+                runOnUiThread(() ->
+                        Toast.makeText(LoginActivity.this, "Database error occurred", Toast.LENGTH_SHORT).show());
+                return;
             }
-        } else {
-            Log.d(TAG, "Login failed for: " + usernameInput);
-            Toast.makeText(this, "Invalid credentials", Toast.LENGTH_SHORT).show();
-        }
+
+            boolean finalIsValid = isValid;
+            int finalUserId = userId;
+            String finalUserEmail = userEmail;
+
+            runOnUiThread(() -> {
+                if (finalIsValid && finalUserId != -1) {
+                    SharedPreferences.Editor editor = sharedPreferences.edit();
+                    editor.putBoolean("loggedIn", true);
+                    editor.putString("username", usernameInput);
+                    editor.putInt("userId", finalUserId);
+
+                    if (finalUserEmail != null) {
+                        editor.putString("email", finalUserEmail);
+                    }
+                    editor.apply();
+
+                    Log.d(TAG, "Login successful → Username: " + usernameInput
+                            + " | User ID: " + finalUserId
+                            + " | Email: " + finalUserEmail);
+
+                    startActivity(new Intent(LoginActivity.this, DashboardActivity.class));
+                    finish();
+                } else {
+                    Log.d(TAG, "Invalid credentials for: " + usernameInput);
+                    Toast.makeText(LoginActivity.this, "Invalid username or password", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }).start();
     }
 }

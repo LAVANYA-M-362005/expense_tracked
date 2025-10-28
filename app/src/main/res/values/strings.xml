@@ -1,29 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App Info -->
     <string name="app_name">ExpenseTracker</string>
+    <string name="expense_tracker">Expense Tracker</string>
+
+    <!-- Welcome -->
     <string name="welcome_to_dashboard">Welcome to Dashboard</string>
     <string name="welcome_user">Welcome, %1$s!</string>
-    <string name="expense_tracker">Expense Tracker</string>
+
+    <!-- Buttons / Actions -->
     <string name="logout">Logout</string>
     <string name="sign_up">Sign Up</string>
     <string name="login">Login</string>
     <string name="password">Password</string>
     <string name="username">Username</string>
-    <string name="track_your_expenses_manage_your_budget">Track your expenses, manage your budget</string>
-    <string name="track_your_expenses_stay_in_control">Track your expenses, stay in control</string>
     <string name="email">Email</string>
     <string name="register">Register</string>
     <string name="todo">TODO</string>
     <string name="add_expense">Add Expense</string>
     <string name="history">History</string>
     <string name="profile">Profile</string>
+    <string name="home">Home</string>
+    <string name="set_budget">Set Budget</string>
+    <string name="view_more">View More</string>
+    <string name="download_reports">Download Reports</string>
+    <string name="dark_mode">Dark</string>
+    <string name="light_mode">Light</string>
+
+    <!-- Input Hints -->
     <string name="hint_description">Description</string>
     <string name="hint_amount">Amount</string>
     <string name="hint_category">Category</string>
     <string name="button_save_expense">Save Expense</string>
+
+    <!-- Profile -->
     <string name="profile_info_title">User Profile</string>
     <string name="hint_update_email">Update Email</string>
     <string name="hint_update_password">Update Password</string>
     <string name="button_update_profile">Update Profile</string>
     <string name="button_delete_account">Delete Account</string>
+
+    <!-- Footer / Info -->
+    <string name="footer_info">Expense Tracker | Consultant: ABC Solutions | Contact: support@expensetracker.com</string>
+
+    <!-- App Slogans -->
+    <string name="track_your_expenses_manage_your_budget">Track your expenses, manage your budget</string>
+    <string name="track_your_expenses_stay_in_control">Track your expenses, stay in control</string>
+    <string name="total_spent_0">Total Spent: ₹0</string>
+    <string name="remaining_budget_0">Remaining Budget: ₹0</string>
+    <string name="recent_updates">Recent Updates</string>
+    <string name="set_monthly_budget">Set Monthly Budget 💰</string>
+    <string name="enter_your_maximum_spending_limit_for_the_current_month">Enter your maximum spending limit for the current month:</string>
+    <string name="budget_amount_e_g_25000">Budget Amount (e.g., 25000)</string>
+    <string name="save_budget">Save Budget</string>
+    <string name="dark_mode_toggle" />
+    <string name="pie_chart_desc" />
+    <string name="line_chart_desc" />
 </resources>

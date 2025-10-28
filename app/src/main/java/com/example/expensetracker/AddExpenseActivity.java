@@ -1,6 +1,6 @@
 package com.example.expensetracker;
 
-import android.content.SharedPreferences; // NEW IMPORT
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -12,21 +12,27 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
+// FIX: ADD THE MISSING IMPORTS
+import com.example.expensetracker.DBHelper; // <-- FIX: This line resolves the "cannot find symbol" error
+import com.example.expensetracker.EmailUtil; // <-- Required for budget notification logic
+
 public class AddExpenseActivity extends AppCompatActivity {
 
     EditText etDescription, etAmount, etCategory;
     Button btnSave;
 
-    // NEW FIELD: To access the logged-in user's ID
+    // FIELDS
     SharedPreferences sharedPreferences;
+    DBHelper dbHelper;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_expense);
 
-        // NEW INITIALIZATION: Get the session data
+        // INITIALIZATION
         sharedPreferences = getSharedPreferences("session", MODE_PRIVATE);
+        dbHelper = new DBHelper(this);
 
         etDescription = findViewById(R.id.etDescription);
         etAmount = findViewById(R.id.etAmount);
@@ -41,7 +47,6 @@ public class AddExpenseActivity extends AppCompatActivity {
         int userId = sharedPreferences.getInt("userId", -1);
         if (userId == -1) {
             Toast.makeText(this, "Error: User not logged in. Please log in again.", Toast.LENGTH_LONG).show();
-            // Optional: Redirect to login activity here if needed
             return;
         }
 
@@ -64,12 +69,36 @@ public class AddExpenseActivity extends AppCompatActivity {
 
         String date = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
 
-        // CRITICAL STEP 2: Pass userId to the Expense constructor
-        // Assuming you have updated the Expense constructor to accept userId
+        // CRITICAL STEP 2: Save the expense
         Expense expense = new Expense(userId, desc, amount, category, date);
         ExpenseDatabase.getInstance(this).expenseDao().insertExpense(expense);
 
         Toast.makeText(this, "Expense saved!", Toast.LENGTH_SHORT).show();
+
+        // Check budget after saving the expense
+        checkBudgetAndNotify(userId);
+
         finish(); // Go back to Dashboard
+    }
+
+    private void checkBudgetAndNotify(int userId) {
+        // 1. Get current month
+        String currentMonth = new SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(new Date());
+        ExpenseDao expenseDao = ExpenseDatabase.getInstance(this).expenseDao();
+
+        // 2. Fetch data
+        double monthlySpent = expenseDao.getMonthlySpent(userId, currentMonth);
+        double monthlyBudget = dbHelper.getBudgetForUserAndMonth(userId, currentMonth);
+        String userEmail = dbHelper.getUserEmailById(userId);
+
+        if (monthlyBudget > 0 && monthlySpent > monthlyBudget) {
+            if (userEmail != null && !userEmail.isEmpty()) {
+                double excessAmount = monthlySpent - monthlyBudget;
+                // 3. Trigger the email utility
+                EmailUtil.sendBudgetWarningEmail(this, userEmail, monthlySpent, monthlyBudget, excessAmount);
+            } else {
+                Toast.makeText(this, "BUDGET EXCEEDED! (Email not found or set).", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 }
