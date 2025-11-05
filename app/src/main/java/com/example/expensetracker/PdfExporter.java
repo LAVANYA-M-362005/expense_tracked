@@ -1,44 +1,66 @@
 package com.example.expensetracker;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.pdf.PdfDocument;
 import android.os.Environment;
-
-import com.itextpdf.text.Document;
-import com.itextpdf.text.Paragraph;
-import com.itextpdf.text.pdf.PdfWriter;
+import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.util.List;
 
 public class PdfExporter {
 
     public static File exportReport(Context context, List<CategoryTotal> categories, List<MonthTotal> months) {
-        File downloadsDir = context.getExternalFilesDir("Downloads");
-        if (!downloadsDir.exists()) downloadsDir.mkdirs();
+        PdfDocument pdf = new PdfDocument();
+        Paint paint = new Paint();
+        Paint titlePaint = new Paint();
+        titlePaint.setTextSize(20f);
+        titlePaint.setFakeBoldText(true);
 
-        File file = new File(downloadsDir, "ExpenseReport.pdf");
+        PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(595, 842, 1).create();
+        PdfDocument.Page page = pdf.startPage(pageInfo);
+        Canvas canvas = page.getCanvas();
 
-        try {
-            Document document = new Document();
-            PdfWriter.getInstance(document, new FileOutputStream(file));
-            document.open();
+        int y = 50;
+        canvas.drawText("Expense Tracker Report", 200, y, titlePaint);
+        y += 40;
 
-            document.add(new Paragraph("Category Report:"));
-            for (CategoryTotal ct : categories) {
-                document.add(new Paragraph(ct.category + ": ₹" + ct.total));
-            }
+        paint.setTextSize(14f);
+        canvas.drawText("Category-wise Spending", 50, y, titlePaint);
+        y += 30;
 
-            document.add(new Paragraph("\nMonthly Report:"));
-            for (MonthTotal mt : months) {
-                document.add(new Paragraph(mt.month + ": ₹" + mt.total));
-            }
-
-            document.close();
-        } catch (Exception e) {
-            e.printStackTrace();
+        for (CategoryTotal ct : categories) {
+            canvas.drawText(ct.category + " : ₹" + ct.total, 70, y, paint);
+            y += 20;
         }
 
+        y += 30;
+        canvas.drawText("Monthly Spending", 50, y, titlePaint);
+        y += 30;
+        for (MonthTotal mt : months) {
+            canvas.drawText(mt.month + " : ₹" + mt.total, 70, y, paint);
+            y += 20;
+        }
+
+        pdf.finishPage(page);
+
+        // Save to Downloads folder
+        File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        if (!downloadsDir.exists()) downloadsDir.mkdirs();
+        File file = new File(downloadsDir, "ExpenseReport.pdf");
+
+        try (FileOutputStream fos = new FileOutputStream(file)) {
+            pdf.writeTo(fos);
+        } catch (IOException e) {
+            e.printStackTrace();
+            Toast.makeText(context, "Failed to export PDF report.", Toast.LENGTH_LONG).show();
+        }
+
+        pdf.close();
         return file;
     }
 }

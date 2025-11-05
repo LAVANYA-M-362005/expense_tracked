@@ -23,8 +23,8 @@ public class JavaMailAPI extends AsyncTask<Void, Void, Boolean> {
     private String email, subject, message;
 
     // 💡 Change these to your app’s sending account (App password required)
-    private static final String SENDER_EMAIL = "lavanyamatada36@gmail.com";
-    private static final String SENDER_PASSWORD = "azxrclsqvslsnzeb";
+    private static final String SENDER_EMAIL = "himams2060@gmail.com";
+    private static final String SENDER_PASSWORD = "kcqn ibjo lecc buno";
 
     public JavaMailAPI(Context context, String email, String subject, String message) {
         this.context = context;

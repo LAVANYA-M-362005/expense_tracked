@@ -34,6 +34,12 @@ import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+
+
 public class DashboardActivity extends AppCompatActivity {
 
     private Button btnLogout, btnDownload, btnViewMore, btnSetBudget;
@@ -57,6 +63,12 @@ public class DashboardActivity extends AppCompatActivity {
         AppCompatDelegate.setDefaultNightMode(
                 darkMode ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_NO
         );
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
+        }
+
 
         setContentView(R.layout.activity_dashboard);
 
